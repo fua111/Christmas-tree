@@ -114,11 +114,24 @@ export function useHandGesture({ enabled, onGestureChange }: UseHandGestureOptio
     let mounted = true;
     let animationFrameId: number | null = null;
     let stream: MediaStream | null = null;
+    let initTimeout: NodeJS.Timeout | null = null;
 
     const initMediaPipe = async () => {
       try {
         setStatus('loading-mediapipe');
         console.log('[Gesture] Starting MediaPipe initialization...');
+        
+        // 设置总超时时间（手机上给更多时间）
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        const totalTimeout = isMobile ? 30000 : 20000; // 手机30秒，电脑20秒
+        
+        initTimeout = setTimeout(() => {
+          if (mounted) {
+            console.error('[Gesture] Initialization timeout');
+            setStatus('error: 初始化超时，请刷新页面重试');
+            setState(prev => ({ ...prev, isTracking: false }));
+          }
+        }, totalTimeout);
         
         // Load MediaPipe Hands from CDN via script tag to avoid bundling issues
         // Use multiple CDN sources with fallback for China users
@@ -201,16 +214,17 @@ export function useHandGesture({ enabled, onGestureChange }: UseHandGestureOptio
 
         // Use more relaxed constraints for Android compatibility
         const isAndroid = /Android/i.test(navigator.userAgent);
+        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
         const isChrome = /Chrome/i.test(navigator.userAgent);
-        console.log('[Gesture] Is Android:', isAndroid, 'Is Chrome:', isChrome);
+        console.log('[Gesture] Device:', { isAndroid, isIOS, isMobile, isChrome });
         
-        // Android needs simpler constraints and lower resolution
+        // Mobile needs simpler constraints and lower resolution
         const constraints = {
-          video: isAndroid 
+          video: isMobile
             ? { 
                 facingMode: 'user',
-                width: { ideal: 320 },
-                height: { ideal: 240 }
+                width: { ideal: 320, max: 480 },
+                height: { ideal: 240, max: 360 }
               }
             : { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
         };
@@ -248,19 +262,32 @@ export function useHandGesture({ enabled, onGestureChange }: UseHandGestureOptio
 
         console.log('[Gesture] Video element created, attempting to play...');
         
-        try {
-          await video.play();
-        } catch (playError) {
-          console.error('[Gesture] Video play error:', playError);
-          throw new Error('Video playback failed: ' + (playError as Error).message);
-        }
+        // 手机上需要用户交互才能播放视频
+        const playVideo = async () => {
+          try {
+            await video.play();
+            console.log('[Gesture] Video playing successfully');
+          } catch (playError: any) {
+            console.error('[Gesture] Video play error:', playError);
+            if (playError.name === 'NotAllowedError') {
+              throw new Error('需要用户交互才能启动摄像头，请点击屏幕任意位置');
+            } else {
+              throw new Error('Video playback failed: ' + playError.message);
+            }
+          }
+        };
         
-        // Wait for video to have actual dimensions - longer wait for Android
+        await playVideo();
+        
+        // Wait for video to have actual dimensions - longer wait for Mobile
         let retries = 0;
-        const maxRetries = isAndroid ? 50 : 30;
+        const maxRetries = isMobile ? 60 : 30; // 手机等6秒，电脑等3秒
         while ((video.videoWidth === 0 || video.videoHeight === 0) && retries < maxRetries) {
           await new Promise(r => setTimeout(r, 100));
           retries++;
+          if (retries % 10 === 0) {
+            console.log('[Gesture] Waiting for video dimensions, retry:', retries);
+          }
         }
         
         setStatus('initializing-hands');
@@ -268,7 +295,7 @@ export function useHandGesture({ enabled, onGestureChange }: UseHandGestureOptio
 
         if (video.videoWidth === 0 || video.videoHeight === 0) {
           console.error('[Gesture] Video dimensions still 0 after waiting');
-          throw new Error('Video stream has no dimensions');
+          throw new Error('摄像头画面无法加载，请检查摄像头权限');
         }
 
         // Use the same CDN that successfully loaded the script
@@ -283,27 +310,37 @@ export function useHandGesture({ enabled, onGestureChange }: UseHandGestureOptio
           },
         });
 
-        // Use lower complexity on Android for better performance
+        // Use lower complexity on Mobile for better performance
+        const modelComplexity = isMobile ? 0 : 1; // 0=lite, 1=full
         hands.setOptions({
           maxNumHands: 1,
-          modelComplexity: isAndroid ? 0 : 1, // Use lite model on Android
-          minDetectionConfidence: isAndroid ? 0.6 : 0.5,
-          minTrackingConfidence: isAndroid ? 0.4 : 0.3,
+          modelComplexity: modelComplexity,
+          minDetectionConfidence: isMobile ? 0.6 : 0.5,
+          minTrackingConfidence: isMobile ? 0.4 : 0.3,
         });
+
+        console.log('[Gesture] MediaPipe config:', { modelComplexity, isMobile });
 
         hands.onResults(onResults);
         handsRef.current = hands;
 
         setStatus('processing-frames');
-        console.log('[Gesture] MediaPipe Hands initialized');
+        console.log('[Gesture] MediaPipe Hands initialized, starting frame processing...');
+        
+        // 清除超时定时器
+        if (initTimeout) {
+          clearTimeout(initTimeout);
+          initTimeout = null;
+        }
 
-        // Use requestAnimationFrame with throttling - 30fps for smooth response
+        // Use requestAnimationFrame with throttling - slower on mobile
         let lastTime = 0;
+        const frameInterval = isMobile ? 50 : 33; // 手机20fps，电脑30fps
         const processFrame = async (currentTime: number) => {
           if (!mounted || !handsRef.current || !videoRef.current) return;
           
-          // Process at ~30fps (every 33ms)
-          if (currentTime - lastTime > 33) {
+          // Process at specified fps
+          if (currentTime - lastTime > frameInterval) {
             lastTime = currentTime;
             try {
               if (videoRef.current.readyState >= 2) {
@@ -317,13 +354,20 @@ export function useHandGesture({ enabled, onGestureChange }: UseHandGestureOptio
           animationFrameId = requestAnimationFrame(processFrame);
         };
 
-        console.log('[Gesture] Starting frame processing...');
+        console.log('[Gesture] Starting frame processing at', isMobile ? '20fps' : '30fps');
         animationFrameId = requestAnimationFrame(processFrame);
 
       } catch (error) {
         console.error('[Gesture] MediaPipe initialization failed:', error);
-        setStatus('error: ' + (error as Error).message);
+        const errorMessage = (error as Error).message || '未知错误';
+        setStatus('error: ' + errorMessage);
         setState(prev => ({ ...prev, isTracking: false }));
+        
+        // 清除超时定时器
+        if (initTimeout) {
+          clearTimeout(initTimeout);
+          initTimeout = null;
+        }
       }
     };
 
@@ -332,6 +376,10 @@ export function useHandGesture({ enabled, onGestureChange }: UseHandGestureOptio
     return () => {
       mounted = false;
       console.log('[Gesture] Cleaning up...');
+      
+      if (initTimeout) {
+        clearTimeout(initTimeout);
+      }
       
       if (animationFrameId) {
         cancelAnimationFrame(animationFrameId);

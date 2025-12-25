@@ -127,11 +127,30 @@ export function GestureIndicator({
       
       {/* MediaPipe Status Debug */}
       {cameraPermission === 'granted' && !isTracking && (
-        <div className="glass rounded-lg px-3 py-2 text-xs text-muted-foreground">
-          <span className="opacity-70">MediaPipe: </span>
-          <span className={mediapipeStatus.includes('error') ? 'text-christmas-red' : 'text-christmas-gold'}>
-            {mediapipeStatus}
-          </span>
+        <div className="glass rounded-lg px-3 py-2 text-xs">
+          <div className="flex items-center gap-2">
+            {mediapipeStatus.includes('error') ? (
+              <AlertCircle className="w-4 h-4 text-christmas-red" />
+            ) : (
+              <div className="w-4 h-4 border-2 border-christmas-gold border-t-transparent rounded-full animate-spin" />
+            )}
+            <div className="flex flex-col">
+              <span className="opacity-70 text-muted-foreground">MediaPipe: </span>
+              <span className={mediapipeStatus.includes('error') ? 'text-christmas-red' : 'text-christmas-gold'}>
+                {mediapipeStatus === 'processing-frames' ? '正在识别手势，请稍候...' : mediapipeStatus}
+              </span>
+            </div>
+          </div>
+          {mediapipeStatus === 'processing-frames' && (
+            <div className="mt-2 text-xs text-muted-foreground bg-black/20 rounded p-2">
+              <p>💡 提示：</p>
+              <ul className="list-disc list-inside space-y-0.5 mt-1">
+                <li>确保手部在摄像头视野内</li>
+                <li>找个光线充足的地方</li>
+                <li>首次加载可能需要10-30秒</li>
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </div>
