@@ -7,10 +7,10 @@ import { CameraDebug } from '@/components/christmas/CameraDebug';
 import { LoadingScreen } from '@/components/christmas/LoadingScreen';
 import { CustomTextOverlay } from '@/components/christmas/CustomTextOverlay';
 import { useHandGesture } from '@/hooks/useHandGesture';
-import { useMouseFallback } from '@/hooks/useMouseFallback';
 import { useChristmasAudio } from '@/hooks/useChristmasAudio';
 import { TreeState, GestureType } from '@/types/christmas';
 import { Github } from 'lucide-react';
+import { PRESET_PHOTOS, PRESET_BLESSING, FEATURES } from '@/config/presets';
 
 // Lazy load heavy 3D scene
 const ChristmasScene = lazy(() => import('@/components/christmas/Scene').then(m => ({ default: m.ChristmasScene })));
@@ -19,12 +19,12 @@ const Index = () => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [treeState, setTreeState] = useState<TreeState>('tree');
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<string[]>(FEATURES.usePresetPhotos ? PRESET_PHOTOS : []);
   const [focusedPhotoIndex, setFocusedPhotoIndex] = useState<number | null>(null);
   const [orbitRotation, setOrbitRotation] = useState({ x: 0, y: 0 });
   const [cameraPermission, setCameraPermission] = useState<'prompt' | 'granted' | 'denied' | 'requesting'>('prompt');
   const [showInstructions, setShowInstructions] = useState(true);
-  const [customText, setCustomText] = useState('Merry Christmas');
+  const [customText, setCustomText] = useState(FEATURES.usePresetBlessing ? PRESET_BLESSING : 'Merry Christmas');
   const [isStarFocused, setIsStarFocused] = useState(false);
   
   // Use refs for values accessed in callbacks to prevent re-renders
@@ -112,14 +112,6 @@ const Index = () => {
     onGestureChange: handleGestureChange,
   });
 
-  // Mouse fallback hook
-  const mouseFallback = useMouseFallback({
-    enabled: !handGesture.isTracking,
-    currentState: treeState,
-    onStateChange: setTreeState,
-    onOrbitChange: setOrbitRotation,
-  });
-
   // Update orbit from hand position
   useEffect(() => {
     if (handGesture.isTracking && handGesture.handPosition && treeState === 'galaxy') {
@@ -165,7 +157,7 @@ const Index = () => {
           <GestureIndicator
             gesture={handGesture.gesture}
             isTracking={handGesture.isTracking}
-            usingMouse={!handGesture.isTracking}
+            usingMouse={false}
             cameraPermission={cameraPermission}
             mediapipeStatus={handGesture.status}
             onRequestCamera={handleRequestCamera}
@@ -178,10 +170,12 @@ const Index = () => {
             onMuteToggle={audio.toggleMute}
           />
 
-          <PhotoUpload
-            photos={photos}
-            onPhotosChange={setPhotos}
-          />
+          {FEATURES.showPhotoUpload && (
+            <PhotoUpload
+              photos={photos}
+              onPhotosChange={setPhotos}
+            />
+          )}
 
           {/* Camera Debug Preview */}
           <CameraDebug enabled={cameraPermission === 'granted'} />
@@ -210,6 +204,7 @@ const Index = () => {
             isVisible={isStarFocused}
             text={customText}
             onTextChange={setCustomText}
+            showEditButton={FEATURES.showTextEdit}
           />
         </>
       )}

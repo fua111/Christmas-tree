@@ -38,7 +38,7 @@ export function InstructionsOverlay({ onDismiss }: InstructionsOverlayProps) {
         </Button>
 
         <h2 className="text-2xl font-display font-bold text-christmas-gold mb-6 text-center">
-          🎄 欢迎来到魔法圣诞树
+          🎄 魔法圣诞树 - 手势控制指南
         </h2>
 
         <div className="space-y-4">
@@ -47,9 +47,9 @@ export function InstructionsOverlay({ onDismiss }: InstructionsOverlayProps) {
               <Grab className="w-6 h-6 text-christmas-green" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground">握拳</h3>
+              <h3 className="font-semibold text-foreground">✊ 握拳手势</h3>
               <p className="text-sm text-muted-foreground">
-                粒子聚合成圣诞树
+                将手握成拳头，粒子会聚合成圣诞树形态
               </p>
             </div>
           </div>
@@ -59,9 +59,9 @@ export function InstructionsOverlay({ onDismiss }: InstructionsOverlayProps) {
               <Hand className="w-6 h-6 text-christmas-gold" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground">张开手掌</h3>
+              <h3 className="font-semibold text-foreground">🖐️ 张开手掌</h3>
               <p className="text-sm text-muted-foreground">
-                圣诞树爆炸成粒子星空
+                完全张开手掌，圣诞树会爆炸成粒子星空
               </p>
             </div>
           </div>
@@ -71,9 +71,9 @@ export function InstructionsOverlay({ onDismiss }: InstructionsOverlayProps) {
               <MousePointer className="w-6 h-6 text-christmas-red" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground">捏合手势</h3>
+              <h3 className="font-semibold text-foreground">🤏 捏合手势</h3>
               <p className="text-sm text-muted-foreground">
-                选中并放大照片卡片
+                拇指和食指捏合，在星空模式下可选中并放大照片
               </p>
             </div>
           </div>
@@ -83,24 +83,26 @@ export function InstructionsOverlay({ onDismiss }: InstructionsOverlayProps) {
               <Move className="w-6 h-6 text-muted-foreground" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground">移动手部</h3>
+              <h3 className="font-semibold text-foreground">👋 移动手部</h3>
               <p className="text-sm text-muted-foreground">
-                在星空模式下环绕场景
+                在星空模式下移动手部，可以环绕旋转查看场景
               </p>
             </div>
           </div>
         </div>
 
         <div className="mt-6 pt-4 border-t border-border">
-          <p className="text-xs text-muted-foreground text-center mb-4">
-            没有摄像头？双击切换模式，拖动旋转视角！
-          </p>
+          <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3 mb-4">
+            <p className="text-xs text-blue-600 dark:text-blue-400 text-center">
+              💡 提示：保持手势稳定即可触发，无需点击或移动鼠标
+            </p>
+          </div>
           
           <Button
             onClick={handleDismiss}
             className="w-full bg-christmas-gold hover:bg-christmas-gold/90 text-christmas-deep-blue font-semibold"
           >
-            开始体验 ✨
+            开始体验魔法 ✨
           </Button>
         </div>
       </div>

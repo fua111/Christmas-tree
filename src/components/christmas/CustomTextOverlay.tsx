@@ -14,9 +14,10 @@ interface CustomTextOverlayProps {
   isVisible: boolean;
   text: string;
   onTextChange: (text: string) => void;
+  showEditButton?: boolean;
 }
 
-export function CustomTextOverlay({ isVisible, text, onTextChange }: CustomTextOverlayProps) {
+export function CustomTextOverlay({ isVisible, text, onTextChange, showEditButton = true }: CustomTextOverlayProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState(text);
   const [showText, setShowText] = useState(false);
@@ -63,34 +64,36 @@ export function CustomTextOverlay({ isVisible, text, onTextChange }: CustomTextO
       </div>
 
       {/* Edit button in bottom right - moved up */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            className="fixed bottom-16 right-4 z-30 bg-neutral-800/80 border-white/20 hover:bg-neutral-700/80 text-foreground"
-          >
-            <Edit3 className="h-4 w-4" />
-          </Button>
-        </DialogTrigger>
-        <DialogContent className="sm:max-w-md bg-background/95 backdrop-blur-xl border-white/20">
-          <DialogHeader>
-            <DialogTitle className="text-foreground">自定义祝福语</DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-4 py-4">
-            <Input
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="输入你的祝福语..."
-              className="bg-background/50 border-white/20 text-foreground placeholder:text-muted-foreground"
-              maxLength={50}
-            />
-            <Button onClick={handleSave} className="w-full">
-              保存
+      {showEditButton && (
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+          <DialogTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="fixed bottom-16 right-4 z-30 bg-neutral-800/80 border-white/20 hover:bg-neutral-700/80 text-foreground"
+            >
+              <Edit3 className="h-4 w-4" />
             </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-md bg-background/95 backdrop-blur-xl border-white/20">
+            <DialogHeader>
+              <DialogTitle className="text-foreground">自定义祝福语</DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col gap-4 py-4">
+              <Input
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                placeholder="输入你的祝福语..."
+                className="bg-background/50 border-white/20 text-foreground placeholder:text-muted-foreground"
+                maxLength={50}
+              />
+              <Button onClick={handleSave} className="w-full">
+                保存
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }
